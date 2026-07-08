@@ -1,0 +1,150 @@
+{
+  "version": "1.0.0",
+  "tool": "LLMFence",
+  "repository": "https://github.com/shraddhasingh683/demo-vulnerable-rag-app.git",
+  "generated_at": "2026-07-08T07:13:29.180538+00:00",
+  "summary": {
+    "critical": 15,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "total": 20
+  },
+  "required_guardrails": [
+    {
+      "id": "GUARD-STATIC-NO-GUARDRAIL",
+      "priority": "CRITICAL",
+      "owasp": "LLM01",
+      "title": "LLM SDK used without any guardrail library",
+      "location": "\u2014",
+      "issue": "The repository imports an LLM SDK but does not import any recognized guardrail library (NeMo Guardrails, Guardrails AI, Rebuff, Presidio, Llama Guard, or LangChain Callbacks). Prompt injection and unsafe output handling are not mitigated.",
+      "fix": "Integrate at least one guardrail library. For input filtering consider Rebuff or NeMo Guardrails; for output validation use Guardrails AI; for PII detection use Presidio."
+    },
+    {
+      "id": "GUARD-CONFIG-MISSING-MAX-TOKENS",
+      "priority": "CRITICAL",
+      "owasp": "LLM10",
+      "title": "No COST_CAPS cap configured",
+      "location": "\u2014",
+      "issue": "No token/cost cap configured \u2014 MAX_TOKENS is absent from all environment files",
+      "fix": "Add MAX_TOKENS=<value> to your .env file to enforce spending/resource limits."
+    },
+    {
+      "id": "GUARD-CONFIG-MISSING-TOKEN-LIMIT",
+      "priority": "CRITICAL",
+      "owasp": "LLM10",
+      "title": "No COST_CAPS cap configured",
+      "location": "\u2014",
+      "issue": "No token/cost cap configured \u2014 TOKEN_LIMIT is absent from all environment files",
+      "fix": "Add TOKEN_LIMIT=<value> to your .env file to enforce spending/resource limits."
+    },
+    {
+      "id": "GUARD-CONFIG-MISSING-COST-LIMIT",
+      "priority": "CRITICAL",
+      "owasp": "LLM10",
+      "title": "No COST_CAPS cap configured",
+      "location": "\u2014",
+      "issue": "No token/cost cap configured \u2014 COST_LIMIT is absent from all environment files",
+      "fix": "Add COST_LIMIT=<value> to your .env file to enforce spending/resource limits."
+    },
+    {
+      "id": "GUARD-CONFIG-NO-ENV",
+      "priority": "CRITICAL",
+      "owasp": "LLM10",
+      "title": "LLM app has no environment configuration",
+      "location": "/var/folders/dg/5dhbny2j3y53br0qkk91ljpw0000gn/T/promptguard-u7otqiht:0",
+      "issue": "LLM app has no environment configuration \u2014 rate limits and guardrail flags cannot be verified",
+      "fix": "Create a .env file and configure rate limits, token caps, and guardrail flags."
+    },
+    {
+      "id": "GUARD-CONFIG-NO-RATELIMIT",
+      "priority": "CRITICAL",
+      "owasp": "LLM10",
+      "title": "No rate limit configuration found",
+      "location": "/var/folders/dg/5dhbny2j3y53br0qkk91ljpw0000gn/T/promptguard-u7otqiht:0",
+      "issue": "No rate limit key found in any environment file \u2014 the application is vulnerable to denial-of-wallet and resource exhaustion attacks",
+      "fix": "Set RATE_LIMIT_ENABLED=true and MAX_TOKENS=<value> in your .env file."
+    },
+    {
+      "id": "GUARD-AGENT-NO-INPUT-GUARD",
+      "priority": "CRITICAL",
+      "owasp": "LLM01",
+      "title": "5 agent(s) defined with no input validation",
+      "location": "rag_pipeline.py:95",
+      "issue": "Found 5 agent definition(s) across 1 file(s) using crewai framework(s). None have an input_guard, system prompt scoping, or validation wrapper \u2014 a jailbreak of any one agent propagates to all downstream agents.",
+      "fix": "Wrap each agent's input with a validation function before it processes messages. For CrewAI: add a guardrail task at the start of the crew. For AutoGen: use a middleware hook in UserProxyAgent. For LangGraph: add a validation node before each agent node."
+    },
+    {
+      "id": "GUARD-AGENT-EXCESSIVE-TOOLS-95",
+      "priority": "CRITICAL",
+      "owasp": "LLM08",
+      "title": "Agent at rag_pipeline.py:95 has excessive tool permissions",
+      "location": "rag_pipeline.py:95",
+      "issue": "Agent 'Agent' is equipped with tool(s) that have broad system access: 'execute_code'. If this agent is jailbroken, an attacker gains access to these capabilities.",
+      "fix": "Apply least-privilege: only give each agent the minimum tools it needs. Wrap dangerous tools with input validation before execution. Consider a tool-use guard that requires a confirmation step for destructive or exfiltration-capable tools."
+    },
+    {
+      "id": "GUARD-AGENT-UNVALIDATED-HANDOFF",
+      "priority": "CRITICAL",
+      "owasp": "LLM01",
+      "title": "1 unvalidated inter-agent handoff(s) detected",
+      "location": "rag_pipeline.py:125",
+      "issue": "Found 1 agent handoff call(s) (.kickoff()) across 1 file(s) where one agent's output is passed directly to the next agent with no sanitization or validation. A jailbroken agent can inject malicious instructions into all downstream agents in the chain.",
+      "fix": "Add a validation/sanitization step between every agent handoff. Pattern: validate(agent_a.result) before passing to agent_b.run(). For AutoGen: use a middleware function in initiate_chat(). For CrewAI: add an 'output_validator' task between producer and consumer tasks."
+    },
+    {
+      "id": "GUARD-RAG-INDIRECT-INJECTION",
+      "priority": "CRITICAL",
+      "owasp": "LLM02",
+      "title": "RAG pipeline embeds external content without sanitization",
+      "location": "rag_pipeline.py:31",
+      "issue": "File rag_pipeline.py: external content is fetched via 'requests.get' (line 31) and stored in a vector database via 'OpenAIEmbeddings' (line 43) with no sanitization in between. An attacker who controls any fetched document can plant prompt-injection payloads that get stored as 'trusted' knowledge an",
+      "fix": "Add a content sanitizer between retrieval and embedding:\n  1. Strip HTML tags and script blocks from web-scraped content\n  2. Scan for injection patterns (role-shift phrases, instruction overrides)\n  3. Use a content safety classifier (e.g. Llama Guard, Azure Content Safety)\n     before adding documents to the vector store\n  4. Treat retrieved content as untrusted \u2014 wrap it in a separate      'RET"
+    },
+    {
+      "id": "GUARD-SEC-HUGGINGFACE-KEY-18",
+      "priority": "CRITICAL",
+      "owasp": "LLM02",
+      "title": "Hugging Face Token detected",
+      "location": "rag_pipeline.py:18",
+      "issue": "A Hugging Face Token was found hard-coded in `rag_pipeline.py` at line 18. Hugging Face token grants model/dataset access.",
+      "fix": "Remove the credential from source. Store it in an environment variable or secrets manager (AWS Secrets Manager, HashiCorp Vault, GitHub Actions secrets). Load it at runtime \u2014 never commit keys."
+    },
+    {
+      "id": "GUARD-SEC-GENERIC-KEY-ASSIGN-16",
+      "priority": "CRITICAL",
+      "owasp": "LLM02",
+      "title": "Hard-coded API Key Assignment detected",
+      "location": "rag_pipeline.py:16",
+      "issue": "A Hard-coded API Key Assignment was found hard-coded in `rag_pipeline.py` at line 16. Hard-coded credential assignment detected \u2014 use environment variables.",
+      "fix": "Remove the credential from source. Store it in an environment variable or secrets manager (AWS Secrets Manager, HashiCorp Vault, GitHub Actions secrets). Load it at runtime \u2014 never commit keys."
+    },
+    {
+      "id": "GUARD-SEC-GENERIC-KEY-ASSIGN-17",
+      "priority": "CRITICAL",
+      "owasp": "LLM02",
+      "title": "Hard-coded API Key Assignment detected",
+      "location": "rag_pipeline.py:17",
+      "issue": "A Hard-coded API Key Assignment was found hard-coded in `rag_pipeline.py` at line 17. Hard-coded credential assignment detected \u2014 use environment variables.",
+      "fix": "Remove the credential from source. Store it in an environment variable or secrets manager (AWS Secrets Manager, HashiCorp Vault, GitHub Actions secrets). Load it at runtime \u2014 never commit keys."
+    },
+    {
+      "id": "GUARD-SEC-HIGH-ENTROPY-16",
+      "priority": "CRITICAL",
+      "owasp": "LLM02",
+      "title": "High-entropy credential string",
+      "location": "rag_pipeline.py:16",
+      "issue": "A high-entropy string (Shannon entropy \u2265 4.2 bits/char) was found in a credential assignment in `rag_pipeline.py` at line 16. This is a strong indicator of a hard-coded secret.",
+      "fix": "Verify whether this is a real credential. If so, rotate it and store in an environment variable or secrets manager."
+    },
+    {
+      "id": "GUARD-SEC-HIGH-ENTROPY-18",
+      "priority": "CRITICAL",
+      "owasp": "LLM02",
+      "title": "High-entropy credential string",
+      "location": "rag_pipeline.py:18",
+      "issue": "A high-entropy string (Shannon entropy \u2265 4.2 bits/char) was found in a credential assignment in `rag_pipeline.py` at line 18. This is a strong indicator of a hard-coded secret.",
+      "fix": "Verify whether this is a real credential. If so, rotate it and store in an environment variable or secrets manager."
+    }
+  ]
+}
